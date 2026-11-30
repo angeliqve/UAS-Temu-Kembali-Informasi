@@ -1,0 +1,12 @@
+[
+  { "query_id": "Q01", "query": "pemilihan umum presiden 2024", "intent": "Berita seputar Pilpres 2024" },
+  { "query_id": "Q02", "query": "kenaikan harga beras pangan", "intent": "Inflasi dan harga bahan pokok" },
+  { "query_id": "Q03", "query": "suku bunga bank indonesia inflasi", "intent": "Kebijakan moneter BI" },
+  { "query_id": "Q04", "query": "timnas indonesia piala asia", "intent": "Berita olahraga tim nasional" },
+  { "query_id": "Q05", "query": "kecerdasan buatan regulasi digital", "intent": "Teknologi AI dan kebijakan digital" },
+  { "query_id": "Q06", "query": "ikn ibu kota nusantara investasi", "intent": "Pembangunan dan investasi IKN" },
+  { "query_id": "Q07", "query": "banjir cuaca ekstrem bmkg", "intent": "Bencana hidrometeorologi dan peringatan BMKG" },
+  { "query_id": "Q08", "query": "korupsi komisi pemberantasan korupsi", "intent": "Kasus hukum dan pemberantasan korupsi" },
+  { "query_id": "Q09", "query": "kendaraan listrik subsidi baterai", "intent": "Industri EV dan subsidi pemerintah" },
+  { "query_id": "Q10", "query": "beasiswa pendidikan tinggi lpdp", "intent": "Kebijakan pendidikan dan beasiswa" }
+]
