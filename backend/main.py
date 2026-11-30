@@ -34,15 +34,26 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-BUNDLE_PATH = ROOT_DIR / "data" / "processed" / "index_bundle.pkl"
+def _get_bundle_path() -> Path:
+    candidates = [
+        ROOT_DIR / "data" / "processed" / "index_bundle.pkl",
+        Path("data/processed/index_bundle.pkl"),
+        Path(__file__).resolve().parent.parent / "data" / "processed" / "index_bundle.pkl",
+        Path("/var/task/data/processed/index_bundle.pkl"),
+    ]
+    for c in candidates:
+        if c.exists():
+            return c
+    return candidates[0]
 
 def _load_engine():
-    if not BUNDLE_PATH.exists():
+    bundle_path = _get_bundle_path()
+    if not bundle_path.exists():
         raise RuntimeError(
-            f"Index not found at {BUNDLE_PATH}. "
+            f"Index not found at {bundle_path}. "
             "Run: python scripts/prepare_data.py --input data/raw/final_merge_dataset.csv --max-docs 1000"
         )
-    bundle = load_index_bundle(BUNDLE_PATH)
+    bundle = load_index_bundle(bundle_path)
     index = bundle["index"]
     prep = TextPreprocessor(use_stopword=True, use_stemming=bundle.get("use_stemming", True))
     return {
