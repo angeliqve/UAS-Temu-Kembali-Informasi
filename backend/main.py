@@ -10,7 +10,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi import APIRouter, FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -112,7 +112,13 @@ class StatsResponse(BaseModel):
     vocabulary_size: int
     avg_doc_length: float
 
-@app.get("/api/image-proxy", tags=["News"])
+api_router = APIRouter()
+
+@api_router.get("/health", tags=["Info"])
+def health():
+    return {"status": "ok"}
+
+@api_router.get("/image-proxy", tags=["News"])
 def proxy_image(url: str = Query(...)):
     if not url.startswith("http"):
         raise HTTPException(400, "Invalid image URL")
@@ -127,7 +133,7 @@ def proxy_image(url: str = Query(...)):
     except Exception:
         raise HTTPException(404, "Image unreachable")
 
-@app.get("/api/stats", response_model=StatsResponse, tags=["Info"])
+@api_router.get("/stats", response_model=StatsResponse, tags=["Info"])
 def get_stats():
     idx = get_engine()["index"]
     return StatsResponse(
@@ -136,7 +142,7 @@ def get_stats():
         avg_doc_length=round(idx.avg_doc_length, 2),
     )
 
-@app.get("/api/headlines", response_model=list[HeadlineItem], tags=["News"])
+@api_router.get("/headlines", response_model=list[HeadlineItem], tags=["News"])
 def get_headlines(limit: int = Query(default=20, ge=1, le=50)):
     idx = get_engine()["index"]
     all_docs = list(idx.documents.values())
@@ -160,7 +166,7 @@ def get_headlines(limit: int = Query(default=20, ge=1, le=50)):
         for d in sorted_docs
     ]
 
-@app.post("/api/search", response_model=SearchResponse, tags=["Search"])
+@api_router.post("/search", response_model=SearchResponse, tags=["Search"])
 def search(req: SearchRequest):
     eng = get_engine()
 
@@ -197,6 +203,9 @@ def search(req: SearchRequest):
             for r in results
         ],
     )
+
+app.include_router(api_router, prefix="/api")
+app.include_router(api_router)
 
 @app.get("/", response_class=HTMLResponse, tags=["Frontend"])
 def serve_root():
