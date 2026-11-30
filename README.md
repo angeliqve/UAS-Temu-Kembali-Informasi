@@ -1,3 +1,13 @@
+---
+title: Sistem Temu Kembali Informasi Berita
+emoji: 📰
+colorFrom: red
+colorTo: gray
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # Sistem Temu Kembali Informasi Berita Indonesia 2024
 
 Proyek UAS Mata Kuliah **Sistem Temu Kembali Informasi (Information Retrieval)** — S1 Informatika, UPN "Veteran" Jakarta.
