@@ -86,12 +86,3 @@ Proyek UAS Mata Kuliah **Sistem Temu Kembali Informasi (Information Retrieval)**
    ```powershell
    python -m pytest -v
    ```
-
-## Panduan Deploy ke Vercel (100% Gratis & Langsung via GitHub)
-Aplikasi sudah terkonfigurasi untuk berjalan di Vercel Serverless Function tanpa perlu setup server manual:
-1. Push repositori ini ke GitHub Anda (pastikan berkas `data/processed/index_bundle.pkl` ikut ter-commit).
-2. Buka [vercel.com](https://vercel.com) lalu masuk dengan memilih **Continue with GitHub** (tanpa perlu kartu kredit).
-3. Di dashboard Vercel, klik tombol **Add New...** -> **Project**.
-4. Cari dan pilih repositori Anda, lalu klik **Import**.
-5. Biarkan semua pengaturan default, kemudian klik tombol **Deploy**.
-6. Vercel akan otomatis melakukan proses build dan menyediakan domain HTTPS publik (contoh: `https://<nama-repo>.vercel.app`).
