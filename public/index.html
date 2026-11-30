@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NewsIR - Penelusuran Berita Indonesia</title>
+  <meta name="description" content="Sistem temu kembali informasi berita Indonesia menggunakan Boolean Retrieval, TF-IDF, dan BM25."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      color: #18181b;
+      background: #fff;
+      min-height: 100dvh;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+
+    .serif { font-family: 'EB Garamond', Georgia, 'Times New Roman', serif; }
+    .mono  { font-family: 'JetBrains Mono', 'Courier New', monospace; }
+
+    :focus-visible { outline: 2px solid #b91c1c; outline-offset: 2px; border-radius: 1px; }
+
+    .hidden { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+
+    .container { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+    #date-bar {
+      background: #fff;
+      border-bottom: 1px solid #e4e4e7;
+      padding: 5px 20px;
+    }
+    #date-bar .inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: #71717a;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    #date-bar strong { color: #3f3f46; font-weight: 600; }
+
+    #masthead {
+      background: #fff;
+      border-bottom: 2px solid #18181b;
+      padding: 18px 0 0;
+    }
+    #masthead .inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+    .masthead-logo {
+      font-family: 'EB Garamond', serif;
+      font-weight: 700;
+      font-size: clamp(2rem, 5vw, 2.9rem);
+      letter-spacing: -1px;
+      color: #18181b;
+      line-height: 1;
+      text-align: center;
+      padding-bottom: 14px;
+      margin-bottom: 0;
+      display: block;
+    }
+    .masthead-logo span { color: #b91c1c; }
+    .masthead-tagline {
+      text-align: center;
+      font-size: 0.65rem;
+      color: #71717a;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      padding: 0 0 12px;
+      font-weight: 500;
+    }
+
+    #header-sticky-wrapper {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: #18181b;
+      width: 100%;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+      transition: all 0.2s ease;
+    }
+
+    #section-nav {
+      background: #18181b;
+      border-bottom: 1px solid #27272a;
+      width: 100%;
+    }
+    #section-nav .inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .compact-brand {
+      display: none;
+      font-family: 'EB Garamond', serif;
+      font-weight: 700;
+      font-size: 1.35rem;
+      color: #fff;
+      margin-right: 20px;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    .compact-brand span { color: #ef4444; }
+    body.is-scrolled .compact-brand {
+      display: inline-block;
+    }
+    #section-nav .inner::-webkit-scrollbar { display: none; }
+    #section-nav button {
+      padding: 11px 16px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #d4d4d8;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.12s, border-color 0.12s;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    #section-nav button:hover { color: #fff; }
+    #section-nav button.active { color: #fff; border-bottom-color: #ef4444; }
+
+    #search-strip {
+      background: #fafaf9;
+      border-bottom: 1px solid #e4e4e7;
+      padding: 10px 20px;
+      width: 100%;
+    }
+    #search-strip .inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #search-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      flex-wrap: wrap;
+    }
+    .search-field-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 200px;
+    }
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #a1a1aa;
+      pointer-events: none;
+      width: 15px;
+      height: 15px;
+    }
+    #query-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 12px 0 32px;
+      border: 1.5px solid #d4d4d8;
+      border-radius: 3px;
+      font-size: 0.88rem;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: #fff;
+      color: #18181b;
+      transition: border-color 0.12s;
+    }
+    #query-input:focus { border-color: #b91c1c; outline: none; }
+    #query-input::placeholder { color: #a1a1aa; }
+    .ctrl-select {
+      height: 38px;
+      padding: 0 10px;
+      border: 1.5px solid #d4d4d8;
+      border-radius: 3px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: #fff;
+      color: #3f3f46;
+      cursor: pointer;
+      transition: border-color 0.12s;
+    }
+    .ctrl-select:focus { border-color: #b91c1c; outline: none; }
+    #search-btn {
+      height: 38px;
+      padding: 0 18px;
+      background: #b91c1c;
+      color: #fff;
+      border: none;
+      border-radius: 3px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      transition: background 0.12s;
+      white-space: nowrap;
+      min-width: 72px;
+    }
+    #search-btn:hover { background: #991b1b; }
+    #search-btn:active { transform: scale(0.98); }
+    #search-btn:disabled { background: #fca5a5; cursor: not-allowed; transform: none; }
+    .search-hints {
+      font-size: 0.72rem;
+      color: #52525b;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .search-hints code {
+      background: #f4f4f5;
+      border: 1px solid #e4e4e7;
+      border-radius: 2px;
+      padding: 0 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      color: #52525b;
+    }
+    .ql { color: #b91c1c; cursor: pointer; font-weight: 500; }
+    .ql:hover { text-decoration: underline; }
+    .spinner {
+      width: 13px; height: 13px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #main { padding: 0 24px 64px; }
+    #main .inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding-top: 28px;
+    }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-top: 2px solid #18181b;
+      padding-top: 10px;
+      margin-bottom: 18px;
+    }
+    .section-label h2 {
+      font-family: 'EB Garamond', serif;
+      font-weight: 600;
+      font-size: 1rem;
+      letter-spacing: 0.5px;
+      color: #18181b;
+      text-transform: uppercase;
+    }
+    .section-label .label-rule {
+      flex: 1;
+      height: 1px;
+      background: #e4e4e7;
+    }
+    .section-label .label-cat {
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: #b91c1c;
+    }
+
+    #home-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-rows: auto;
+      gap: 0;
+    }
+
+    .story-lead {
+      grid-column: 1 / 3;
+      border-right: 1px solid #e4e4e7;
+      padding-right: 28px;
+    }
+    .story-lead h2 {
+      font-family: 'EB Garamond', serif;
+      font-weight: 700;
+      font-size: clamp(1.6rem, 2.5vw, 2rem);
+      line-height: 1.22;
+      color: #18181b;
+      margin-bottom: 12px;
+    }
+    .story-lead h2 a { color: inherit; text-decoration: none; }
+    .story-lead h2 a:hover { color: #b91c1c; }
+    .story-lead .dek {
+      font-size: 0.95rem;
+      color: #3f3f46;
+      line-height: 1.7;
+      margin-bottom: 12px;
+    }
+
+    .story-sidebar {
+      grid-column: 3 / 4;
+      padding-left: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .sidebar-item {
+      padding: 0 0 16px;
+      border-bottom: 1px solid #e4e4e7;
+      margin-bottom: 16px;
+    }
+    .sidebar-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    .sidebar-item h3 {
+      font-family: 'EB Garamond', serif;
+      font-weight: 600;
+      font-size: 1rem;
+      line-height: 1.38;
+      color: #18181b;
+      margin-bottom: 6px;
+    }
+    .sidebar-item h3 a { color: inherit; text-decoration: none; }
+    .sidebar-item h3 a:hover { color: #b91c1c; }
+    .sidebar-item .dek {
+      font-size: 0.8rem;
+      color: #52525b;
+      line-height: 1.55;
+    }
+
+    #home-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0;
+      border-top: 1px solid #e4e4e7;
+      margin-top: 28px;
+      padding-top: 24px;
+    }
+    .strip-item {
+      padding: 0 18px;
+      border-right: 1px solid #e4e4e7;
+    }
+    .strip-item:first-child { padding-left: 0; }
+    .strip-item:last-child { border-right: none; padding-right: 0; }
+    .strip-item h3 {
+      font-family: 'EB Garamond', serif;
+      font-weight: 600;
+      font-size: 0.96rem;
+      line-height: 1.38;
+      color: #18181b;
+      margin-bottom: 6px;
+    }
+    .strip-item h3 a { color: inherit; text-decoration: none; }
+    .strip-item h3 a:hover { color: #b91c1c; }
+    .strip-item .dek {
+      font-size: 0.78rem;
+      color: #52525b;
+      line-height: 1.55;
+    }
+
+    #home-more {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px 28px;
+      margin-top: 8px;
+    }
+    .more-item {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding-bottom: 18px;
+      border-bottom: 1px solid #e4e4e7;
+    }
+    .more-item img {
+      width: 132px;
+      height: 86px;
+      object-fit: cover;
+      border-radius: 2px;
+      flex-shrink: 0;
+      background: #f4f4f5;
+    }
+    .more-item h3 {
+      font-family: 'EB Garamond', serif;
+      font-weight: 600;
+      font-size: 1rem;
+      line-height: 1.35;
+      color: #18181b;
+      margin-bottom: 5px;
+    }
+    .more-item h3 a { color: inherit; text-decoration: none; }
+    .more-item h3 a:hover { color: #b91c1c; }
+    .more-item .dek {
+      font-size: 0.78rem;
+      color: #52525b;
+      line-height: 1.5;
+    }
+
+    .byline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.7rem;
+      color: #71717a;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .byline .source {
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #52525b;
+    }
+    .byline .cat {
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #b91c1c;
+      font-size: 0.65rem;
+    }
+    .dot { color: #d4d4d8; }
+
+    #stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid #e4e4e7;
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 20px;
+    }
+    .stat-cell {
+      padding: 14px 16px;
+      border-right: 1px solid #e4e4e7;
+    }
+    .stat-cell:last-child { border-right: none; }
+    .stat-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.35rem;
+      font-weight: 500;
+      color: #b91c1c;
+      line-height: 1;
+      margin-bottom: 3px;
+    }
+    .stat-lbl { font-size: 0.7rem; color: #71717a; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .sk {
+      background: linear-gradient(90deg, #f4f4f5 25%, #fafafa 50%, #f4f4f5 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 2px;
+    }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+
+    #result-meta-bar {
+      font-size: 0.78rem;
+      color: #71717a;
+      padding: 10px 0 14px;
+      border-bottom: 1px solid #e4e4e7;
+      margin-bottom: 4px;
+    }
+    #result-meta-bar strong { color: #18181b; }
+
+    .result-item {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      gap: 18px;
+      padding: 22px 0;
+      border-bottom: 1px solid #e4e4e7;
+      transition: background 0.1s;
+    }
+    .result-item:first-child { border-top: 1px solid #e4e4e7; }
+
+    .result-num {
+      font-family: 'EB Garamond', serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #d4d4d8;
+      line-height: 1;
+      text-align: right;
+      padding-top: 2px;
+      transition: color 0.12s;
+    }
+    .result-item.relevant .result-num { color: #16a34a; }
+
+    .result-body h3 {
+      font-family: 'EB Garamond', serif;
+      font-weight: 700;
+      font-size: 1.1rem;
+      line-height: 1.3;
+      color: #18181b;
+      margin-bottom: 4px;
+    }
+    .result-body h3 a { color: inherit; text-decoration: none; }
+    .result-body h3 a:hover { color: #b91c1c; text-decoration: underline; }
+
+    .score-tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      font-weight: 500;
+      color: #3730a3;
+      background: #ede9fe;
+      border: 1px solid #c4b5fd;
+      border-radius: 2px;
+      padding: 1px 6px;
+      vertical-align: middle;
+      margin-left: 6px;
+    }
+
+    .result-snippet {
+      font-size: 0.85rem;
+      color: #52525b;
+      line-height: 1.65;
+      margin: 6px 0 8px;
+    }
+    mark { background: #fef9c3; color: #18181b; padding: 0 1px; border-radius: 1px; }
+
+    .result-terms {
+      font-size: 0.7rem;
+      color: #a1a1aa;
+      margin-bottom: 8px;
+    }
+    .term-chip {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      color: #b91c1c;
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+      border-radius: 2px;
+      padding: 0 5px;
+      margin: 1px 2px 1px 0;
+    }
+
+    .result-controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .rel-label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.75rem;
+      color: #52525b;
+      cursor: pointer;
+      user-select: none;
+      font-weight: 500;
+    }
+    .rel-label input[type="checkbox"] { accent-color: #16a34a; width: 14px; height: 14px; cursor: pointer; }
+    .disc-btn {
+      background: none;
+      border: none;
+      font-size: 0.72rem;
+      color: #a1a1aa;
+      cursor: pointer;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      transition: color 0.12s;
+    }
+    .disc-btn:hover { color: #b91c1c; }
+    .disc-btn svg { transition: transform 0.15s; }
+    .disc-btn[aria-expanded="true"] svg { transform: rotate(90deg); }
+
+    .bd-table { width: 100%; border-collapse: collapse; font-size: 0.72rem; margin-top: 10px; }
+    .bd-table th { background: #fafaf9; padding: 5px 10px; text-align: left; color: #52525b; font-weight: 600; border: 1px solid #e4e4e7; font-family: 'Plus Jakarta Sans', sans-serif; }
+    .bd-table td { padding: 4px 10px; border: 1px solid #e4e4e7; font-family: 'JetBrains Mono', monospace; color: #3f3f46; }
+    .bd-table tr:hover td { background: #fafaf9; }
+    .bd-table td:first-child { color: #b91c1c; font-weight: 500; }
+
+    #precision-panel {
+      margin-top: 14px;
+      padding: 10px 14px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 3px;
+      font-size: 0.82rem;
+      color: #14532d;
+    }
+    #p5-score {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin: 0 6px;
+    }
+
+    #algo-toggle {
+      background: none;
+      border: none;
+      font-size: 0.72rem;
+      color: #a1a1aa;
+      cursor: pointer;
+      padding: 12px 0 4px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      transition: color 0.12s;
+    }
+    #algo-toggle:hover { color: #b91c1c; }
+    #algo-toggle svg { transition: transform 0.15s; }
+    #algo-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+    #algo-panel {
+      background: #18181b;
+      color: #e4e4e7;
+      border-radius: 3px;
+      padding: 14px 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      line-height: 1.75;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-x: auto;
+      margin-top: 4px;
+    }
+
+    .state-box {
+      padding: 48px 20px;
+      text-align: center;
+      border: 1px solid #e4e4e7;
+      border-radius: 3px;
+    }
+    .state-box p { font-size: 0.88rem; color: #71717a; margin: 6px 0 0; }
+    .state-box .title { font-weight: 600; color: #3f3f46; font-size: 0.95rem; }
+    .state-error { border-color: #fecdd3; background: #fff1f2; }
+    .state-error .title { color: #991b1b; }
+    .state-error code { display: inline-block; margin-top: 10px; background: #ffe4e6; border: 1px solid #fecdd3; border-radius: 3px; padding: 4px 10px; font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: #9f1239; }
+
+    footer {
+      background: #18181b;
+      border-top: 3px solid #b91c1c;
+      padding: 18px 20px;
+    }
+    footer .inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    footer .logo { font-family: 'EB Garamond', serif; font-weight: 700; font-size: 1.1rem; color: #fff; }
+    footer .logo span { color: #f87171; }
+    footer .info { font-size: 0.7rem; color: #71717a; }
+
+    @media (max-width: 900px) {
+      .story-lead h2 { font-size: 1.5rem; }
+      #home-grid { grid-template-columns: 1fr; }
+      .story-lead { grid-column: 1; border-right: none; padding-right: 0; padding-bottom: 20px; border-bottom: 1px solid #e4e4e7; }
+      .story-sidebar { grid-column: 1; padding-left: 0; padding-top: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+      .sidebar-item { border-bottom: none; border-right: 1px solid #e4e4e7; padding-right: 16px; padding-bottom: 0; margin-bottom: 0; }
+      .sidebar-item:last-child { border-right: none; padding-right: 0; }
+      #home-strip { grid-template-columns: 1fr 1fr; row-gap: 24px; }
+      .strip-item { padding: 0 16px; }
+      .strip-item:nth-child(odd) { padding-left: 0; }
+      .strip-item:nth-child(even) { border-right: none; padding-right: 0; }
+      .strip-item:nth-child(n+3) { padding-top: 20px; border-top: 1px solid #e4e4e7; }
+      #home-more { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      #masthead { padding: 12px 14px 0; }
+      .masthead-logo { font-size: 1.8rem; }
+      #date-bar .inner { flex-direction: column; gap: 4px; text-align: center; }
+      #search-strip { padding: 10px 14px; position: static; }
+      #search-row { flex-direction: column; gap: 8px; }
+      .ctrl-select, #search-btn { width: 100%; }
+      #main { padding: 0 14px 44px; }
+      #main .inner { padding-top: 16px; }
+      
+      .story-sidebar { grid-template-columns: 1fr; }
+      .sidebar-item { border-right: none; border-bottom: 1px solid #e4e4e7; padding: 0 0 14px; margin-bottom: 14px; }
+      
+      #home-strip { grid-template-columns: 1fr; row-gap: 16px; }
+      .strip-item { border-right: none; border-bottom: 1px solid #e4e4e7; padding: 0 0 16px !important; margin-bottom: 0; }
+      .strip-item:nth-child(n+3) { padding-top: 0; border-top: none; }
+      
+      .more-item { flex-direction: column; gap: 10px; }
+      .more-item img { width: 100%; height: auto; aspect-ratio: 16/9; }
+      
+      #stats-row { grid-template-columns: 1fr 1fr; }
+      .stat-cell { padding: 10px 12px; }
+      .stat-num { font-size: 1.15rem; }
+
+      .result-item { grid-template-columns: 1fr; gap: 10px; }
+      .result-num { text-align: left; font-size: 1.2rem; }
+      .result-body > div[style*="display:flex;gap:14px"] { flex-direction: column-reverse; }
+      .result-body img { width: 100% !important; height: auto !important; aspect-ratio: 16/9 !important; }
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="date-bar" role="complementary" aria-label="Informasi halaman">
+  <div class="inner">
+    <span id="today-date"></span>
+    <span id="stats-top"></span>
+  </div>
+</div>
+
+<header id="masthead" role="banner">
+  <div class="inner">
+    <span class="masthead-logo">News<span>IR</span></span>
+    <p class="masthead-tagline">Sistem Temu Kembali Informasi &nbsp;&middot;&nbsp; Berita Indonesia</p>
+  </div>
+</header>
+
+<div id="header-sticky-wrapper">
+  <nav id="section-nav" aria-label="Navigasi kategori">
+    <div class="inner">
+      <a href="#" onclick="showHome(); return false;" class="compact-brand">News<span>IR</span></a>
+      <button onclick="showHome()" id="nav-home" class="active" aria-current="page">Beranda</button>
+      <button onclick="filterCat('Politik')">Politik</button>
+      <button onclick="filterCat('Ekonomi')">Ekonomi</button>
+      <button onclick="filterCat('Olahraga')">Olahraga</button>
+      <button onclick="filterCat('Teknologi')">Teknologi</button>
+      <button onclick="filterCat('Hukum')">Hukum</button>
+      <button onclick="filterCat('Internasional')">Internasional</button>
+      <button onclick="filterCat('Kesehatan')">Kesehatan</button>
+    </div>
+  </nav>
+
+  <div id="search-strip" role="search">
+    <div class="inner">
+      <form id="search-form" onsubmit="doSearch(event)">
+        <div id="search-row">
+          <div class="search-field-wrap">
+            <label for="query-input" class="sr-only">Kata kunci pencarian berita</label>
+            <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <input id="query-input" type="search" autocomplete="off"
+              placeholder='Contoh: pilpres 2024  atau  inflasi AND beras NOT impor'/>
+          </div>
+
+          <label for="method-select" class="sr-only">Metode retrieval</label>
+          <select id="method-select" class="ctrl-select">
+            <option value="vsm">VSM (TF-IDF + Cosine)</option>
+            <option value="bm25">BM25 Okapi</option>
+            <option value="boolean">Boolean (AND / OR / NOT)</option>
+          </select>
+
+          <label for="topk-select" class="sr-only">Jumlah hasil</label>
+          <select id="topk-select" class="ctrl-select">
+            <option value="5">Top-5</option>
+            <option value="10" selected>Top-10</option>
+          </select>
+
+          <button type="submit" id="search-btn">
+            <span id="btn-label">Telusuri</span>
+            <span id="btn-spinner" class="spinner hidden" aria-hidden="true"></span>
+          </button>
+        </div>
+      </form>
+
+      <div class="search-hints">
+        <span>Boolean: <code>AND</code> <code>OR</code> <code>NOT</code></span>
+        <span class="dot">&middot;</span>
+        <span>Coba:
+          <span class="ql" onclick="quickSearch('kenaikan harga beras')">harga beras</span>,
+          <span class="ql" onclick="quickSearch('pilpres OR pemilu 2024')">pilpres OR pemilu</span>,
+          <span class="ql" onclick="quickSearch('ikn AND investasi NOT korupsi')">ikn AND investasi</span>
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<main id="main">
+  <div class="inner">
+
+    <section id="page-home" aria-label="Beranda portal berita">
+
+      <div id="home-skeleton">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;padding-top:4px;">
+          <div style="grid-column:1/3;">
+            <div class="sk" style="height:14px;width:60px;margin-bottom:10px;"></div>
+            <div class="sk" style="height:36px;margin-bottom:8px;"></div>
+            <div class="sk" style="height:36px;width:70%;margin-bottom:12px;"></div>
+            <div class="sk" style="height:14px;margin-bottom:6px;"></div>
+            <div class="sk" style="height:14px;width:80%;"></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px;padding-left:18px;">
+            <div class="sk" style="height:70px;"></div>
+            <div class="sk" style="height:70px;"></div>
+            <div class="sk" style="height:70px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="home-content" class="hidden">
+        <div class="section-label" style="margin-top:4px;">
+          <h2>Berita Terkini</h2>
+          <div class="label-rule"></div>
+          <span class="label-cat">Indonesia 2024</span>
+        </div>
+
+        <div id="home-grid">
+          <div class="story-lead" id="lead-story"></div>
+          <div class="story-sidebar" id="sidebar-stories"></div>
+        </div>
+
+        <div id="home-strip"></div>
+
+        <div class="section-label" style="margin-top:32px;">
+          <h2>Berita Lainnya</h2>
+          <div class="label-rule"></div>
+        </div>
+        <div id="home-more"></div>
+
+        <div class="section-label" style="margin-top:32px;">
+          <h2>Statistik Koleksi</h2>
+          <div class="label-rule"></div>
+        </div>
+        <div id="stats-row"></div>
+        <p style="font-size:0.72rem;color:#52525b;margin-top:10px;line-height:1.6;">
+          Dataset: Indonesian News Dataset (Kaggle) &middot; Preprocessing: case folding, stopword removal, Sastrawi stemming &middot; Indeks: Inverted Index &middot; Model: Boolean Retrieval, VSM TF-IDF + Cosine Similarity, Okapi BM25
+        </p>
+      </div>
+
+      <div id="home-error" class="state-box state-error hidden" role="alert">
+        <p class="title">Backend tidak dapat dihubungi.</p>
+        <p>Pastikan server FastAPI sudah berjalan:</p>
+        <code>python -m uvicorn backend.main:app --reload</code>
+      </div>
+    </section>
+
+    <section id="page-results" class="hidden" aria-label="Hasil penelusuran" aria-live="polite">
+
+      <div id="result-meta-bar"></div>
+
+      <div id="results-skeleton" class="hidden">
+        <div style="display:flex;flex-direction:column;gap:0;">
+          <div style="padding:16px 0;border-bottom:1px solid #e4e4e7;display:grid;grid-template-columns:32px 1fr;gap:14px;">
+            <div class="sk" style="height:28px;width:28px;"></div>
+            <div><div class="sk" style="height:20px;width:70%;margin-bottom:8px;"></div><div class="sk" style="height:14px;margin-bottom:6px;"></div><div class="sk" style="height:14px;width:85%;"></div></div>
+          </div>
+          <div style="padding:16px 0;border-bottom:1px solid #e4e4e7;display:grid;grid-template-columns:32px 1fr;gap:14px;">
+            <div class="sk" style="height:28px;width:28px;"></div>
+            <div><div class="sk" style="height:20px;width:60%;margin-bottom:8px;"></div><div class="sk" style="height:14px;margin-bottom:6px;"></div><div class="sk" style="height:14px;width:75%;"></div></div>
+          </div>
+          <div style="padding:16px 0;border-bottom:1px solid #e4e4e7;display:grid;grid-template-columns:32px 1fr;gap:14px;">
+            <div class="sk" style="height:28px;width:28px;"></div>
+            <div><div class="sk" style="height:20px;width:80%;margin-bottom:8px;"></div><div class="sk" style="height:14px;margin-bottom:6px;"></div><div class="sk" style="height:14px;width:65%;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="results-list"></div>
+
+      <div id="results-empty" class="state-box hidden" role="status">
+        <p class="title">Tidak ada dokumen yang cocok.</p>
+        <p>Coba variasikan kata kunci atau pilih metode retrieval yang berbeda.</p>
+      </div>
+
+      <div id="precision-panel" class="hidden" role="status">
+        <strong>Live Precision@5:</strong>
+        <span id="p5-score">0.00</span>
+        <span id="p5-detail" style="color:#166534;font-size:0.78rem;"></span>
+      </div>
+
+      <button id="algo-toggle" aria-expanded="false" aria-controls="algo-panel">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+        </svg>
+        Lihat detail preprocessing query dan parameter algoritma
+      </button>
+      <div id="algo-panel" class="hidden" role="region" aria-label="Detail algoritma dan preprocessing"></div>
+    </section>
+
+  </div>
+</main>
+
+<footer>
+  <div class="inner">
+    <span class="logo">News<span>IR</span></span>
+    <span class="info">UAS Sistem Temu Kembali Informasi &middot; Boolean Retrieval &middot; VSM TF-IDF &middot; Okapi BM25</span>
+  </div>
+</footer>
+
+
+<script>
+"use strict";
+const API = window.location.protocol.startsWith('http') ? window.location.origin : 'http://localhost:8000';
+let relState = {}, lastMeta = null, algoVisible = false;
+
+document.getElementById('today-date').textContent =
+  new Date().toLocaleDateString('id-ID', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+function esc(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function highlight(text, terms) {
+  if (!terms || !terms.length) return esc(text);
+  let out = esc(text);
+  [...terms].filter(t=>t.length>=2).sort((a,b)=>b.length-a.length).forEach(t=>{
+    out = out.replace(new RegExp(`(${t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\w*)`, 'gi'), '<mark>$1</mark>');
+  });
+  return out;
+}
+
+function byline(source, cat, date) {
+  const parts = [];
+  if (source) parts.push(`<span class="source">${esc(source)}</span>`);
+  if (cat)    parts.push(`<span class="cat">${esc(cat)}</span>`);
+  if (date)   parts.push(`<span>${esc(String(date).substring(0,30))}</span>`);
+  return `<div class="byline">${parts.join('<span class="dot">&middot;</span>')}</div>`;
+}
+
+function showHome() {
+  document.getElementById('page-home').classList.remove('hidden');
+  document.getElementById('page-results').classList.add('hidden');
+  document.querySelectorAll('#section-nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('nav-home').classList.add('active');
+}
+function showResults() {
+  document.getElementById('page-home').classList.add('hidden');
+  document.getElementById('page-results').classList.remove('hidden');
+}
+
+function quickSearch(q) { document.getElementById('query-input').value=q; doSearch(null); }
+function filterCat(cat) { quickSearch(cat); }
+
+function updateP5() {
+  const top5 = Object.entries(relState).filter(([k])=>parseInt(k)<=5);
+  if (!top5.length) { document.getElementById('precision-panel').classList.add('hidden'); return; }
+  const hits = top5.filter(([,v])=>v).length;
+  document.getElementById('precision-panel').classList.remove('hidden');
+  document.getElementById('p5-score').textContent = (hits/5).toFixed(2);
+  document.getElementById('p5-detail').textContent = `(${hits}/5 relevan dalam Top-5)`;
+}
+function markRelevant(rank, checked) {
+  relState[rank] = checked;
+  const item = document.getElementById(`ri-${rank}`);
+  item && item.classList.toggle('relevant', checked);
+  updateP5();
+}
+function toggleBreakdown(rank) {
+  const bd = document.getElementById(`bd-${rank}`);
+  const btn = document.getElementById(`bdbtn-${rank}`);
+  const isHidden = bd.classList.contains('hidden');
+  bd.classList.toggle('hidden', !isHidden);
+  btn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+}
+
+document.getElementById('algo-toggle').addEventListener('click', function() {
+  algoVisible = !algoVisible;
+  this.setAttribute('aria-expanded', algoVisible ? 'true' : 'false');
+  const panel = document.getElementById('algo-panel');
+  panel.classList.toggle('hidden', !algoVisible);
+  if (algoVisible && lastMeta) panel.textContent = JSON.stringify(lastMeta, null, 2);
+});
+
+async function loadHeadlines() {
+  try {
+    const r = await fetch(`${API}/api/headlines?limit=20`);
+    if (!r.ok) throw new Error(r.status);
+    renderHome(await r.json());
+    document.getElementById('home-skeleton').classList.add('hidden');
+    document.getElementById('home-content').classList.remove('hidden');
+  } catch {
+    document.getElementById('home-skeleton').classList.add('hidden');
+    document.getElementById('home-error').classList.remove('hidden');
+  }
+}
+
+function newsImg(url, alt, isHero) {
+  if (!url || !String(url).startsWith('http')) return '';
+  const proxied = `${API}/api/image-proxy?url=${encodeURIComponent(url)}`;
+  const attrs = isHero
+    ? 'fetchpriority="high" width="680" height="382" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block;margin-bottom:14px;border-radius:2px;background:#f4f4f5;"'
+    : 'loading="lazy" width="320" height="180" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block;margin-bottom:10px;border-radius:2px;background:#f4f4f5;"';
+  return `<img src="${esc(proxied)}" alt="${esc(alt)}" ${attrs} onerror="if(!this.dataset.fallback){this.dataset.fallback=1;this.src='${esc(url)}';}else{this.style.display='none';}"/>`;
+}
+
+function renderHome(items) {
+  if (!items.length) return;
+  const h = items[0];
+
+  document.getElementById('lead-story').innerHTML = `
+    ${newsImg(h.image, h.title, true)}
+    ${byline(h.source, h.category, h.date)}
+    <h2><a href="${esc(h.url||'#')}" ${h.url?'target="_blank" rel="noopener"':''}>${esc(h.title)}</a></h2>
+    <p class="dek">${esc(h.snippet)}</p>`;
+
+  document.getElementById('sidebar-stories').innerHTML = items.slice(1,4).map(a=>`
+    <div class="sidebar-item">
+      ${byline(a.source, a.category, a.date)}
+      <h3><a href="${esc(a.url||'#')}" ${a.url?'target="_blank" rel="noopener"':''}>${esc(a.title)}</a></h3>
+      <p class="dek">${esc(a.snippet.substring(0,100))}...</p>
+    </div>`).join('');
+
+  if (items.length > 4) {
+    document.getElementById('home-strip').innerHTML = items.slice(4,8).map(a=>`
+      <div class="strip-item">
+        ${newsImg(a.image, a.title, false)}
+        ${byline(a.source, a.category, '')}
+        <h3><a href="${esc(a.url||'#')}" ${a.url?'target="_blank" rel="noopener"':''}>${esc(a.title)}</a></h3>
+        <p class="dek">${esc(a.snippet.substring(0,90))}...</p>
+      </div>`).join('');
+  }
+
+  if (items.length > 8) {
+    document.getElementById('home-more').innerHTML = items.slice(8,20).map(a=>{
+      const imgUrl = a.image && String(a.image).startsWith('http')
+        ? `${API}/api/image-proxy?url=${encodeURIComponent(a.image)}`
+        : '';
+      return `
+      <article class="more-item">
+        ${imgUrl ? `<img src="${esc(imgUrl)}" alt="${esc(a.title)}" loading="lazy" width="132" height="86" onerror="if(!this.dataset.fallback){this.dataset.fallback=1;this.src='${esc(a.image)}';}else{this.style.display='none';}"/>` : ''}
+        <div style="flex:1;min-width:0;">
+          ${byline(a.source, a.category, a.date)}
+          <h3><a href="${esc(a.url||'#')}" ${a.url?'target="_blank" rel="noopener"':''}>${esc(a.title)}</a></h3>
+          <p class="dek">${esc(a.snippet.substring(0,115))}...</p>
+        </div>
+      </article>`;
+    }).join('');
+  }
+}
+
+async function loadStats() {
+  try {
+    const r = await fetch(`${API}/api/stats`);
+    if (!r.ok) return;
+    const s = await r.json();
+    document.getElementById('stats-top').textContent =
+      `N = ${s.total_docs.toLocaleString()} dok · |V| = ${s.vocabulary_size.toLocaleString()} kata`;
+    document.getElementById('stats-row').innerHTML = [
+      { n: s.total_docs.toLocaleString(),    l: 'Total Dokumen (N)' },
+      { n: s.vocabulary_size.toLocaleString(), l: 'Vocabulary (|V|)' },
+      { n: s.avg_doc_length,                 l: 'Rata-rata Panjang' },
+      { n: '3',                              l: 'Model IR Tersedia' },
+    ].map(c=>`<div class="stat-cell"><div class="stat-num">${c.n}</div><div class="stat-lbl">${c.l}</div></div>`).join('');
+  } catch {}
+}
+
+async function doSearch(e) {
+  if (e) e.preventDefault();
+  const q = document.getElementById('query-input').value.trim();
+  if (!q) return;
+  const method = document.getElementById('method-select').value;
+  const topK   = parseInt(document.getElementById('topk-select').value);
+  const btn    = document.getElementById('search-btn');
+
+  relState = {}; algoVisible = false;
+  document.getElementById('btn-label').textContent = 'Mencari';
+  document.getElementById('btn-spinner').classList.remove('hidden');
+  btn.disabled = true;
+
+  showResults();
+  document.getElementById('results-skeleton').classList.remove('hidden');
+  document.getElementById('results-list').innerHTML = '';
+  document.getElementById('results-empty').classList.add('hidden');
+  document.getElementById('precision-panel').classList.add('hidden');
+  document.getElementById('algo-panel').classList.add('hidden');
+  document.getElementById('algo-toggle').setAttribute('aria-expanded','false');
+
+  try {
+    const r = await fetch(`${API}/api/search`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: q, method, top_k: topK }),
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data = await r.json();
+    lastMeta = { meta: data.meta, query_tokens: data.query_tokens };
+    renderResults(data);
+  } catch (err) {
+    document.getElementById('results-skeleton').classList.add('hidden');
+    document.getElementById('result-meta-bar').innerHTML = `<span style="color:#991b1b;font-weight:600;">Gagal: ${esc(err.message)}</span>`;
+  } finally {
+    document.getElementById('btn-label').textContent = 'Telusuri';
+    document.getElementById('btn-spinner').classList.add('hidden');
+    btn.disabled = false;
+  }
+}
+
+function renderResults(data) {
+  document.getElementById('results-skeleton').classList.add('hidden');
+
+  const labels = { vsm: 'VSM TF-IDF + Cosine', bm25: 'BM25 Okapi', boolean: 'Boolean Retrieval' };
+  const tokens = (data.query_tokens||[]).slice(0,10).map(t=>`<code style="background:#f4f4f5;border:1px solid #e4e4e7;border-radius:2px;padding:0 5px;font-family:'JetBrains Mono',monospace;font-size:0.68rem;">${esc(t)}</code>`).join(' ');
+  const cand   = data.meta && data.meta.total_candidates != null ? ` &middot; ${data.meta.total_candidates} kandidat` : '';
+
+  document.getElementById('result-meta-bar').innerHTML =
+    `Ditemukan <strong>${data.total_results}</strong> hasil untuk &ldquo;<em>${esc(data.query)}</em>&rdquo;
+     &middot; <strong>${esc(labels[data.method]||data.method)}</strong>${cand}
+     ${tokens ? `<br><span style="font-size:0.68rem;color:#a1a1aa;margin-top:3px;display:inline-block;">Token: ${tokens}</span>` : ''}`;
+
+  if (!data.results.length) { document.getElementById('results-empty').classList.remove('hidden'); return; }
+
+  document.getElementById('results-list').innerHTML = data.results.map(r => {
+    const hasBreakdown = r.term_breakdown && Object.keys(r.term_breakdown).length > 0;
+    const bdHeaders = hasBreakdown
+      ? Object.keys(Object.values(r.term_breakdown)[0]).map(k=>`<th>${esc(k)}</th>`).join('') : '';
+    const bdRows = hasBreakdown
+      ? Object.entries(r.term_breakdown).map(([term,vals])=>
+          `<tr><td>${esc(term)}</td>${Object.values(vals).map(v=>`<td>${typeof v==='number'?v.toFixed(5):esc(String(v))}</td>`).join('')}</tr>`
+        ).join('') : '';
+
+    const titleHtml = r.url
+      ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${highlight(r.title, r.matched_terms)}</a>`
+      : highlight(r.title, r.matched_terms);
+
+    const proxiedImg = r.image && String(r.image).startsWith('http')
+      ? `${API}/api/image-proxy?url=${encodeURIComponent(r.image)}`
+      : '';
+    const thumbHtml = proxiedImg
+      ? `<img src="${esc(proxiedImg)}" alt="${esc(r.title)}" loading="lazy" width="120" height="78" style="width:120px;height:78px;object-fit:cover;border-radius:2px;flex-shrink:0;background:#f4f4f5;" onerror="if(!this.dataset.fallback){this.dataset.fallback=1;this.src='${esc(r.image)}';}else{this.style.display='none';}"/>`
+      : '';
+
+    return `
+      <div class="result-item" id="ri-${r.rank}">
+        <span class="result-num" aria-label="Peringkat ${r.rank}">${r.rank}</span>
+        <div class="result-body">
+          <div style="display:flex;gap:14px;align-items:flex-start;">
+            <div style="flex:1;min-width:0;">
+              <h3>${titleHtml}<span class="score-tag" title="Similarity score">${r.score.toFixed(4)}</span></h3>
+              ${byline(r.source, r.category, r.date)}
+              <p class="result-snippet">${highlight(r.snippet, r.matched_terms)}</p>
+            </div>
+            ${thumbHtml}
+          </div>
+          ${r.matched_terms.length ? `<div class="result-terms">${r.matched_terms.slice(0,8).map(t=>`<span class="term-chip">${esc(t)}</span>`).join('')}</div>` : ''}
+          <div class="result-controls">
+            <label class="rel-label">
+              <input type="checkbox" onchange="markRelevant(${r.rank}, this.checked)" aria-label="Tandai dokumen ${r.rank} sebagai relevan"/>
+              Relevan
+            </label>
+            ${hasBreakdown ? `
+            <button class="disc-btn" id="bdbtn-${r.rank}" aria-expanded="false" aria-controls="bd-${r.rank}" onclick="toggleBreakdown(${r.rank})">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+              </svg>
+              Bobot per term
+            </button>` : ''}
+          </div>
+          ${hasBreakdown ? `
+          <div id="bd-${r.rank}" class="hidden">
+            <table class="bd-table"><thead><tr><th>Term</th>${bdHeaders}</tr></thead><tbody>${bdRows}</tbody></table>
+          </div>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+window.addEventListener('scroll', () => {
+  if (window.scrollY > 90) {
+    document.body.classList.add('is-scrolled');
+  } else {
+    document.body.classList.remove('is-scrolled');
+  }
+}, { passive: true });
+
+loadHeadlines();
+loadStats();
+</script>
+
+</body>
+</html>

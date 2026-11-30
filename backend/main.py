@@ -12,6 +12,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 import requests
@@ -197,6 +198,19 @@ def search(req: SearchRequest):
         ],
     )
 
-frontend_dir = ROOT_DIR / "frontend"
-if frontend_dir.exists():
-    app.mount("/", StaticFiles(directory=str(frontend_dir), html=True), name="static")
+@app.get("/", response_class=HTMLResponse, tags=["Frontend"])
+def serve_root():
+    for candidate in [
+        ROOT_DIR / "public" / "index.html",
+        ROOT_DIR / "frontend" / "index.html",
+        Path("public/index.html"),
+        Path("frontend/index.html"),
+    ]:
+        if candidate.exists():
+            return FileResponse(str(candidate))
+    return HTMLResponse("<h1>NewsIR API is running</h1>")
+
+for f_dir in [ROOT_DIR / "public", ROOT_DIR / "frontend"]:
+    if f_dir.exists():
+        app.mount("/static", StaticFiles(directory=str(f_dir)), name="static_assets")
+        break
