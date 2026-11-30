@@ -6,8 +6,3 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from backend.main import app
-
-@app.get("/api/ping")
-@app.get("/ping")
-def ping():
-    return {"status": "pong"}

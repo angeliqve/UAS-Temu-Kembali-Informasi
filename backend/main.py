@@ -10,10 +10,9 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from fastapi import APIRouter, FastAPI, HTTPException, Query, Request, Response
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 import requests
 
@@ -75,7 +74,7 @@ def get_engine() -> dict:
 @app.on_event("startup")
 def startup():
     eng = get_engine()
-    print(f"✅ Index loaded — N={eng['index'].N}, |V|={len(eng['index'].df)}")
+    print(f"Index loaded — N={eng['index'].N}, |V|={len(eng['index'].df)}")
 
 class SearchRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=500)
@@ -123,13 +122,7 @@ class StatsResponse(BaseModel):
     vocabulary_size: int
     avg_doc_length: float
 
-api_router = APIRouter()
-
-@api_router.get("/health", tags=["Info"])
-def health():
-    return {"status": "ok"}
-
-@api_router.get("/image-proxy", tags=["News"])
+@app.get("/api/image-proxy", tags=["News"])
 def proxy_image(url: str = Query(...)):
     if not url.startswith("http"):
         raise HTTPException(400, "Invalid image URL")
@@ -144,7 +137,7 @@ def proxy_image(url: str = Query(...)):
     except Exception:
         raise HTTPException(404, "Image unreachable")
 
-@api_router.get("/stats", response_model=StatsResponse, tags=["Info"])
+@app.get("/api/stats", response_model=StatsResponse, tags=["Info"])
 def get_stats():
     idx = get_engine()["index"]
     return StatsResponse(
@@ -153,16 +146,16 @@ def get_stats():
         avg_doc_length=round(idx.avg_doc_length, 2),
     )
 
-@api_router.get("/headlines", response_model=list[HeadlineItem], tags=["News"])
+@app.get("/api/headlines", response_model=list[HeadlineItem], tags=["News"])
 def get_headlines(limit: int = Query(default=20, ge=1, le=50)):
     idx = get_engine()["index"]
     all_docs = list(idx.documents.values())
-    
+
     trusted_cdns = ("suara.com", "detik.net.id", "okezone.com")
     with_good_img = [d for d in all_docs if any(c in d.image for c in trusted_cdns)]
     others = [d for d in all_docs if d not in with_good_img]
     sorted_docs = (with_good_img + others)[:limit]
-    
+
     return [
         HeadlineItem(
             doc_id=d.doc_id,
@@ -177,7 +170,7 @@ def get_headlines(limit: int = Query(default=20, ge=1, le=50)):
         for d in sorted_docs
     ]
 
-@api_router.post("/search", response_model=SearchResponse, tags=["Search"])
+@app.post("/api/search", response_model=SearchResponse, tags=["Search"])
 def search(req: SearchRequest):
     eng = get_engine()
 
@@ -215,32 +208,12 @@ def search(req: SearchRequest):
         ],
     )
 
-app.include_router(api_router, prefix="/api")
-app.include_router(api_router)
-
 @app.get("/", response_class=HTMLResponse, tags=["Frontend"])
 def serve_root():
     for candidate in [
-        ROOT_DIR / "public" / "index.html",
         ROOT_DIR / "frontend" / "index.html",
-        Path("public/index.html"),
-        Path("frontend/index.html"),
+        ROOT_DIR / "public" / "index.html",
     ]:
         if candidate.exists():
             return FileResponse(str(candidate))
     return HTMLResponse("<h1>NewsIR API is running</h1>")
-
-for f_dir in [ROOT_DIR / "public", ROOT_DIR / "frontend"]:
-    if f_dir.exists():
-        app.mount("/static", StaticFiles(directory=str(f_dir)), name="static_assets")
-        break
-
-@app.api_route("/{full_path:path}", methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"])
-def debug_fallback(request: Request, full_path: str):
-    return {
-        "status": "debug_fallback",
-        "full_path": full_path,
-        "url_path": request.url.path,
-        "query": str(request.query_params),
-        "routes": [getattr(r, "path", str(r)) for r in app.routes if getattr(r, "path", None)]
-    }

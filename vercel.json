@@ -1,14 +1,16 @@
 {
   "version": 2,
-  "functions": {
-    "api/index.py": {
-      "includeFiles": "data/processed/**,backend/**,src/**,public/**,frontend/**"
-    }
-  },
-  "rewrites": [
+  "builds": [
     {
-      "source": "/(.*)",
-      "destination": "/api/index"
+      "src": "api/index.py",
+      "use": "@vercel/python",
+      "config": {
+        "includeFiles": ["data/processed/**", "backend/**", "src/**", "frontend/**"]
+      }
     }
+  ],
+  "routes": [
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "dest": "api/index.py" }
   ]
 }
