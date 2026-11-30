@@ -10,7 +10,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from fastapi import APIRouter, FastAPI, HTTPException, Query, Response
+from fastapi import APIRouter, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
@@ -234,3 +234,13 @@ for f_dir in [ROOT_DIR / "public", ROOT_DIR / "frontend"]:
     if f_dir.exists():
         app.mount("/static", StaticFiles(directory=str(f_dir)), name="static_assets")
         break
+
+@app.api_route("/{full_path:path}", methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"])
+def debug_fallback(request: Request, full_path: str):
+    return {
+        "status": "debug_fallback",
+        "full_path": full_path,
+        "url_path": request.url.path,
+        "query": str(request.query_params),
+        "routes": [getattr(r, "path", str(r)) for r in app.routes if getattr(r, "path", None)]
+    }
