@@ -54,11 +54,16 @@ def _load_engine():
 
 engine: dict = {}
 
+def get_engine() -> dict:
+    global engine
+    if not engine:
+        engine = _load_engine()
+    return engine
+
 @app.on_event("startup")
 def startup():
-    global engine
-    engine = _load_engine()
-    print(f"✅ Index loaded — N={engine['index'].N}, |V|={len(engine['index'].df)}")
+    eng = get_engine()
+    print(f"✅ Index loaded — N={eng['index'].N}, |V|={len(eng['index'].df)}")
 
 class SearchRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=500)
@@ -123,7 +128,7 @@ def proxy_image(url: str = Query(...)):
 
 @app.get("/api/stats", response_model=StatsResponse, tags=["Info"])
 def get_stats():
-    idx = engine["index"]
+    idx = get_engine()["index"]
     return StatsResponse(
         total_docs=idx.N,
         vocabulary_size=len(idx.df),
@@ -132,7 +137,7 @@ def get_stats():
 
 @app.get("/api/headlines", response_model=list[HeadlineItem], tags=["News"])
 def get_headlines(limit: int = Query(default=20, ge=1, le=50)):
-    idx = engine["index"]
+    idx = get_engine()["index"]
     all_docs = list(idx.documents.values())
     
     trusted_cdns = ("suara.com", "detik.net.id", "okezone.com")
@@ -156,16 +161,15 @@ def get_headlines(limit: int = Query(default=20, ge=1, le=50)):
 
 @app.post("/api/search", response_model=SearchResponse, tags=["Search"])
 def search(req: SearchRequest):
-    if not engine:
-        raise HTTPException(503, "Engine not ready")
+    eng = get_engine()
 
     retriever_key = req.method.lower()
     if retriever_key not in ("vsm", "bm25", "boolean"):
         raise HTTPException(400, "method must be vsm | bm25 | boolean")
 
-    retriever = engine[retriever_key]
+    retriever = eng[retriever_key]
     results, meta = retriever.search(req.query, top_k=req.top_k)
-    prep: TextPreprocessor = engine["preprocessor"]
+    prep: TextPreprocessor = eng["preprocessor"]
     q_tokens = meta.get("query_terms", prep.preprocess(req.query))
 
     return SearchResponse(

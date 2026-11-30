@@ -1,13 +1,3 @@
----
-title: Sistem Temu Kembali Informasi Berita
-emoji: 📰
-colorFrom: red
-colorTo: gray
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # Sistem Temu Kembali Informasi Berita Indonesia 2024
 
 Proyek UAS Mata Kuliah **Sistem Temu Kembali Informasi (Information Retrieval)** — S1 Informatika, UPN "Veteran" Jakarta.
@@ -32,6 +22,8 @@ Proyek UAS Mata Kuliah **Sistem Temu Kembali Informasi (Information Retrieval)**
 
 ## Struktur Direktori
 ```text
+├── api/
+│   └── index.py                 # Serverless handler untuk Vercel
 ├── backend/
 │   └── main.py                  # FastAPI server + static file mount untuk frontend
 ├── data/
@@ -52,8 +44,8 @@ Proyek UAS Mata Kuliah **Sistem Temu Kembali Informasi (Information Retrieval)**
 ├── tests/
 │   └── test_ir_models.py
 ├── .gitignore
-├── render.yaml
 ├── requirements.txt
+├── vercel.json
 └── README.md
 ```
 
@@ -95,12 +87,11 @@ Proyek UAS Mata Kuliah **Sistem Temu Kembali Informasi (Information Retrieval)**
    python -m pytest -v
    ```
 
-## Panduan Deploy (Render — 1 Service Gratis)
-Karena `backend/main.py` sudah menyajikan `frontend/index.html` secara langsung di `/`, Anda cukup deploy **1 Web Service**:
-1. Push repository ke GitHub (`data/raw/` otomatis diabaikan oleh `.gitignore`, pastikan `data/processed/index_bundle.pkl` ikut ter-commit).
-2. Buat **New Web Service** di [Render](https://render.com) dan hubungkan ke repo GitHub.
-3. Isi konfigurasi:
-   - **Runtime**: `Python 3`
-   - **Build Command**: `pip install -r requirements.txt`
-   - **Start Command**: `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`
-4. Klik **Deploy Web Service**.
+## Panduan Deploy ke Vercel (100% Gratis & Langsung via GitHub)
+Aplikasi sudah terkonfigurasi untuk berjalan di Vercel Serverless Function tanpa perlu setup server manual:
+1. Push repositori ini ke GitHub Anda (pastikan berkas `data/processed/index_bundle.pkl` ikut ter-commit).
+2. Buka [vercel.com](https://vercel.com) lalu masuk dengan memilih **Continue with GitHub** (tanpa perlu kartu kredit).
+3. Di dashboard Vercel, klik tombol **Add New...** -> **Project**.
+4. Cari dan pilih repositori Anda, lalu klik **Import**.
+5. Biarkan semua pengaturan default, kemudian klik tombol **Deploy**.
+6. Vercel akan otomatis melakukan proses build dan menyediakan domain HTTPS publik (contoh: `https://<nama-repo>.vercel.app`).
