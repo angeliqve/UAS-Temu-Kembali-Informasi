@@ -734,13 +734,13 @@
     <div class="inner">
       <a href="#" onclick="showHome(); return false;" class="compact-brand">News<span>IR</span></a>
       <button onclick="showHome()" id="nav-home" class="active" aria-current="page">Beranda</button>
-      <button onclick="filterCat('Politik')">Politik</button>
-      <button onclick="filterCat('Ekonomi')">Ekonomi</button>
-      <button onclick="filterCat('Olahraga')">Olahraga</button>
-      <button onclick="filterCat('Teknologi')">Teknologi</button>
-      <button onclick="filterCat('Hukum')">Hukum</button>
-      <button onclick="filterCat('Internasional')">Internasional</button>
-      <button onclick="filterCat('Kesehatan')">Kesehatan</button>
+      <button onclick="filterCat('Politik', this)">Politik</button>
+      <button onclick="filterCat('Ekonomi', this)">Ekonomi</button>
+      <button onclick="filterCat('Olahraga', this)">Olahraga</button>
+      <button onclick="filterCat('Teknologi', this)">Teknologi</button>
+      <button onclick="filterCat('Hukum', this)">Hukum</button>
+      <button onclick="filterCat('Internasional', this)">Internasional</button>
+      <button onclick="filterCat('Kesehatan', this)">Kesehatan</button>
     </div>
   </nav>
 
@@ -754,7 +754,7 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
             </svg>
             <input id="query-input" type="search" autocomplete="off"
-              placeholder='Contoh: pilpres 2024  atau  inflasi AND beras NOT impor'/>
+              placeholder='Contoh: pemilu presiden  atau  inflasi AND beras NOT impor'/>
           </div>
 
           <label for="method-select" class="sr-only">Metode retrieval</label>
@@ -782,7 +782,7 @@
         <span class="dot">&middot;</span>
         <span>Coba:
           <span class="ql" onclick="quickSearch('kenaikan harga beras')">harga beras</span>,
-          <span class="ql" onclick="quickSearch('pilpres OR pemilu 2024')">pilpres OR pemilu</span>,
+          <span class="ql" onclick="quickSearch('pilpres OR pemilu')">pilpres OR pemilu</span>,
           <span class="ql" onclick="quickSearch('ikn AND investasi NOT korupsi')">ikn AND investasi</span>
         </span>
       </div>
@@ -816,7 +816,6 @@
         <div class="section-label" style="margin-top:4px;">
           <h2>Berita Terkini</h2>
           <div class="label-rule"></div>
-          <span class="label-cat">Indonesia 2024</span>
         </div>
 
         <div id="home-grid">
@@ -933,11 +932,21 @@ function byline(source, cat, date) {
   return `<div class="byline">${parts.join('<span class="dot">&middot;</span>')}</div>`;
 }
 
+function setActiveNav(activeBtn) {
+  document.querySelectorAll('#section-nav button').forEach(b => {
+    b.classList.remove('active');
+    b.removeAttribute('aria-current');
+  });
+  if (activeBtn) {
+    activeBtn.classList.add('active');
+    activeBtn.setAttribute('aria-current', 'page');
+  }
+}
+
 function showHome() {
   document.getElementById('page-home').classList.remove('hidden');
   document.getElementById('page-results').classList.add('hidden');
-  document.querySelectorAll('#section-nav button').forEach(b=>b.classList.remove('active'));
-  document.getElementById('nav-home').classList.add('active');
+  setActiveNav(document.getElementById('nav-home'));
 }
 function showResults() {
   document.getElementById('page-home').classList.add('hidden');
@@ -945,7 +954,7 @@ function showResults() {
 }
 
 function quickSearch(q) { document.getElementById('query-input').value=q; doSearch(null); }
-function filterCat(cat) { quickSearch(cat); }
+function filterCat(cat, btn) { document.getElementById('query-input').value=cat; doSearch(null, btn); }
 
 function updateP5() {
   const top5 = Object.entries(relState).filter(([k])=>parseInt(k)<=5);
@@ -1060,10 +1069,13 @@ async function loadStats() {
   } catch {}
 }
 
-async function doSearch(e) {
+async function doSearch(e, navBtn = null) {
   if (e) e.preventDefault();
   const q = document.getElementById('query-input').value.trim();
   if (!q) return;
+  const matchedNav = navBtn || Array.from(document.querySelectorAll('#section-nav button'))
+    .find(b => b.id !== 'nav-home' && b.textContent.trim().toLowerCase() === q.toLowerCase()) || null;
+  setActiveNav(matchedNav);
   const method = document.getElementById('method-select').value;
   const topK   = parseInt(document.getElementById('topk-select').value);
   const btn    = document.getElementById('search-btn');

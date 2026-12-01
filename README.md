@@ -1,4 +1,4 @@
-# Sistem Temu Kembali Informasi Berita Indonesia 2024
+# Sistem Temu Kembali Informasi Berita Indonesia
 
 Proyek UAS Mata Kuliah **Sistem Temu Kembali Informasi (Information Retrieval)** — S1 Informatika, UPN "Veteran" Jakarta.
 
@@ -30,7 +30,7 @@ Proyek UAS Mata Kuliah **Sistem Temu Kembali Informasi (Information Retrieval)**
 │   ├── raw/                     # Dataset mentah Kaggle (di-ignore Git)
 │   └── processed/               # Hasil cleaning & cache inverted index (index_bundle.pkl)
 ├── eval/
-│   └── queries_sample.json      # 10 query pengujian berita Indonesia 2024
+│   └── queries_sample.json      # 10 query pengujian berita Indonesia
 ├── frontend/
 │   └── index.html               # Antarmuka portal berita (HTML + CSS + Vanilla JS)
 ├── scripts/

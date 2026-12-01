@@ -22,7 +22,7 @@ def main() -> None:
     parser.add_argument(
         "--input",
         type=Path,
-        default=ROOT_DIR / "data" / "raw" / "indonesia_news_2024.csv",
+        default=ROOT_DIR / "data" / "raw" / "data.csv",
         help="Path to raw Kaggle CSV file.",
     )
     parser.add_argument(

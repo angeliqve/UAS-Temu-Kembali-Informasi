@@ -1,5 +1,5 @@
 [
-  { "query_id": "Q01", "query": "pemilihan umum presiden 2024", "intent": "Berita seputar Pilpres 2024" },
+  { "query_id": "Q01", "query": "pemilihan umum presiden", "intent": "Berita seputar Pilpres dan Pemilu" },
   { "query_id": "Q02", "query": "kenaikan harga beras pangan", "intent": "Inflasi dan harga bahan pokok" },
   { "query_id": "Q03", "query": "suku bunga bank indonesia inflasi", "intent": "Kebijakan moneter BI" },
   { "query_id": "Q04", "query": "timnas indonesia piala asia", "intent": "Berita olahraga tim nasional" },
