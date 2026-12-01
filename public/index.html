@@ -103,6 +103,7 @@
       margin: 0 auto;
       display: flex;
       align-items: center;
+      justify-content: center;
       padding: 0 20px;
       overflow-x: auto;
       scrollbar-width: none;
@@ -665,6 +666,10 @@
     footer .logo { font-family: 'EB Garamond', serif; font-weight: 700; font-size: 1.1rem; color: #fff; }
     footer .logo span { color: #f87171; }
     footer .info { font-size: 0.7rem; color: #71717a; }
+
+    @media (max-width: 920px) {
+      #section-nav .inner { justify-content: flex-start; }
+    }
 
     @media (max-width: 900px) {
       .story-lead h2 { font-size: 1.5rem; }
